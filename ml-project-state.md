@@ -74,6 +74,8 @@ holds what is true right now. Created 13 Nov 2026.
 
 ## Active Task State & Known Regressions
 
+- **2026-11-29: second-opinion audit (credit job 44, branch `docs/gemini-audit-2026-11`).** An outside model read tracked source at `4cc58d0` across three calls: `core-scripts` (17 findings), `app-1` (17), and `app-2` (14). Every finding was checked against the code: 48 confirmed, 0 dropped. Carded as Next Up E to I, worst first; nothing was fixed. $5.43 at list price (~$2.72 net after 50% credit-back). Docs only.
+
 - **Docs check (2026-11-28, `[docs-check-2026-11]`, branch `docs/docs-check-fixes`).** `SECURITY.md` now lists every `localconfig.vdf` write trigger (Apply, Restore, removing a connected modlist, uninstall), matching `docs/safety-model.md`.
 - **Scratch safety (2026-11-25, agentic-instructions `[app-scratch-safety]`, branch `fix/scratch-safety`).** Dev identity: only a CI `scripts/package.ps1` build sets `MODLIST_LAUNCHER_RELEASE_BUILD=1` (compile time); every other build keeps data in `%LOCALAPPDATA%\Modlist Launcher Dev` and reads no Steam unless `MODLIST_LAUNCHER_STEAM=live`. Scratch variables `MODLIST_LAUNCHER_SCRATCH`, `_DATA_DIR` (old `_DATA` kept as an alias), `_STEAM` (fake Steam folder), `_NETWORK`, `_SECRETS` in `crates/core/src/scratch.rs`; with `SCRATCH=1` the app refuses to start on the release/dev data folder, `%APPDATA%` or the real HKCU SteamPath, and refuses starting programs, writing shortcuts or writing `localconfig.vdf` outside the scratch data folder and temp. Tests are always scratch (`cfg(test)`); all four scripts set the five variables, and the three smokes refuse the installed exe. Data folder ACL is current user only (no SYSTEM or Administrators: the installer never reads it), applied at every launch, read back by a test. No network and no single-instance lock existed, so nothing to change there. The installed 25 Oct build keeps its folder and the real Steam.
 - **CI draft gate (2026-11-24, `[ci-draft-skip-rollout]` in agentic-instructions).** A draft pull request runs only `changes` and its secret scan; the heavy jobs skip until it is marked ready, when `ready_for_review` runs them all. Pushes to `main` and schedules run everything as before.
@@ -140,7 +142,9 @@ holds what is true right now. Created 13 Nov 2026.
 
 Order (owner, 2026-11-18: "go with current defaults"): B, C, D (A, the main
 build, landed 18 Nov). B to D are the stages the owner ordered on 13 Nov (05,
-06, 08). B stays a card, not started, until the owner says go.
+06, 08). B stays a card, not started, until the owner says go. E to I come from
+the 2026-11 second-opinion audit (credit job 44, added 2026-11-29 at the end,
+worst first; not yet ordered by the owner).
 
 ### B. Stage 05: accessibility beyond the automation tree
 
@@ -174,6 +178,26 @@ access: record it in the decision log and `docs/safety-model.md`. Compare only
 the version before "+" so `+main` builds are offered the next release (the
 test-ready cases are under Temporary Logic Rules); VMM's
 E8 self-updater (vaexil-mod-manager#35) is the model. Medium, after C.
+
+### E. Scratch containment, shell open safety and config path hardening
+
+Reject ancestor `MODLIST_LAUNCHER_DATA_DIR` and uncollapsed `..` escapes in `scratch.rs`, resolve real folders even when `LOCALAPPDATA`/`APPDATA` are cleared, guard `explorer.exe` in `platform/shell.rs` with `check_scratch_path` + `is_dir()` + `,`/`=` quoting + reserved DOS names, and guard `config.rs` CurDir paths. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-scratch-shell-and-config.md`
+
+### F. Steam VDF case/nesting fixes and hook restore orchestration
+
+Prefer exact-case keys and backtrack duplicate sections in `vdf.rs`, bound `insert_at` against `*open` in `launch_options.rs`, clear competing modlist hooks on the same `(account_id, app_id)` in `gui/steam.rs`, compute orphans after restoring hooked entries in `headless.rs`, check `save_or_report()` return, and report rollback errors. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-steam-vdf-and-hooks.md`
+
+### G. MO2 launch tracking, script-extender loaders, INI UTF-8 and process checks
+
+Keep `--steam` and `Games::update` tracking active through script-extender loaders (`skse64_loader.exe`/`f4se_loader.exe`), stop treating `ERROR_ACCESS_DENIED` in `OpenProcess` as process exit, reassemble UTF-8 and cap `\x` hex escapes to 4 digits in `ini.rs`, and add separator boundaries in `mo2.rs`. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-mo2-launch-ini-and-processes.md`
+
+### H. Window UI: modal focus trapping, sheet/ComboBox scroll, Edit/Card state and standalone themes
+
+Disable background `Banner`/`EmptyState` buttons when `root.modal` is true, add scrolling to `Sheet` and `ComboBox` popups (coordinating `theme.slint` with VMM and Keeplight), fix `EditSheet` custom artwork and missing executable/profile handling, fix `cards.rs`/PID pruning/startup scan banner, and apply `Palette.color-scheme` to standalone windows. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-window-ui-and-sheets.md`
+
+### I. Installer privileges, package zip disposal and PowerShell 5.1 smoke fix
+
+Remove `PrivilegesRequiredOverridesAllowed=dialog` from `packaging/installer.iss` so uninstall never elevates into the wrong profile, dispose `ZipFile::OpenRead` in `scripts/package.ps1`, and replace PowerShell 7 `3L` with `[int64]3` in `scripts/smoke-arrow-keys.ps1`. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-packaging-and-scripts.md`
 
 ## Context Compaction Checklist
 
