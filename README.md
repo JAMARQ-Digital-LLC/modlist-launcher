@@ -78,11 +78,11 @@ See [docs/safety-model.md](docs/safety-model.md) for exactly what the launcher r
 
 ## Build from source
 
-You need the Rust toolchain (stable, MSVC) and Visual Studio Build Tools.
+You need Rust (`rust-toolchain.toml` pins the version; rustup installs it), the MSVC Build Tools, [just](https://github.com/casey/just) and PowerShell 7.
 
 ```powershell
-cargo test --workspace
-cargo run -p modlist-launcher
+just verify
+just dev
 ```
 
 A build you make yourself is the dev app: it keeps its files in `%LOCALAPPDATA%\Modlist Launcher Dev` and does not see Steam, so it never touches your real configuration or Steam's settings. Only the release workflows' builds use `%LOCALAPPDATA%\Modlist Launcher` and the real Steam. See [CONTRIBUTING.md](CONTRIBUTING.md) for scratch mode.

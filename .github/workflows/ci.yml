@@ -94,13 +94,13 @@ jobs:
             echo "Docs only: the required jobs are skipped."
           fi
 
-  build:
-    name: Lint, test, and build
+  verify:
+    name: verify
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || (github.event.pull_request.draft != true && needs.changes.outputs.code != 'false')) }}
     # GitHub-hosted on purpose: this repository is public, and self-hosted
-    # runners must not run code from pull requests.
-    runs-on: windows-latest
+    # runners must not run code from pull requests. Pinned, not -latest.
+    runs-on: windows-2025
     timeout-minutes: 40
     steps:
       # A job skipped because `changes` failed would count as passing, so a
@@ -115,25 +115,26 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      # rust-toolchain.toml pins the fleet's Rust, with clippy and rustfmt.
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        shell: pwsh
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustc --version
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
         with:
-          components: rustfmt, clippy
+          tool: just
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Format
-        run: cargo fmt --all -- --check
-
-      - name: Clippy
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Test
-        run: cargo test --workspace --locked
-
-      - name: Release build
-        run: cargo build --release --locked -p modlist-launcher
+      # Format, clippy -D warnings, tests, release-check and the release
+      # build, in scratch (scripts/verify.ps1).
+      - name: just verify
+        run: just verify
 
       - name: Report binary size
         shell: pwsh
@@ -158,7 +159,9 @@ jobs:
         shell: pwsh
         run: ./scripts/smoke-mouse-clicks.ps1
 
-      - name: Collect smoke screenshots
+      # A failed run also keeps the other tests' work folders (their data
+      # and fake installs) beside the minimize test's pictures.
+      - name: Collect smoke work folders
         if: failure()
         shell: pwsh
         run: |
@@ -167,8 +170,10 @@ jobs:
           Get-ChildItem ([IO.Path]::GetTempPath()) -Directory -Filter 'modlist-*' |
               ForEach-Object { Copy-Item $_.FullName (Join-Path $out $_.Name) -Recurse }
 
+      # The minimize test's baseline and step pictures, pass or fail, plus
+      # the work folders of a failed run.
       - name: Upload smoke screenshots
-        if: failure()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: smoke-screenshots
@@ -177,7 +182,7 @@ jobs:
           retention-days: 7
 
   security:
-    name: Dependency policy
+    name: security
     needs: changes
     if: ${{ !cancelled() && (needs.changes.result != 'success' || (github.event.pull_request.draft != true && needs.changes.outputs.code != 'false')) }}
     runs-on: ubuntu-latest

@@ -23,9 +23,13 @@ holds what is true right now. Created 13 Nov 2026.
   `%LOCALAPPDATA%\Programs\Modlist Launcher`. Dev builds (anything but
   `scripts/package.ps1` in CI) use `Modlist Launcher Dev` and no Steam; scratch
   variables in `CONTRIBUTING.md`.
-- CI: `ci.yml` (tests, cargo-deny, three smoke scripts on the release build;
-  a `changes` job skips both required jobs on docs-only PRs: root `*.md`,
-  `docs/**/*.md`, `LICENSE*`, 2026-11-17),
+- CI: `ci.yml`, jobs `changes`, `verify` (pinned `windows-2025`: `just
+  verify`, then three smoke scripts on the release build, minimize
+  screenshots uploaded every run) and `security` (cargo-deny); `changes`
+  skips both required jobs on docs-only PRs: root `*.md`, `docs/**/*.md`,
+  `LICENSE*`, 2026-11-17. Required checks are `verify` and `security` once
+  the owner switches branch protection from `Lint, test, and build` and
+  `Dependency policy` (Batch 3 PR, 2026-12-01).
   `advisory-sweep.yml`, `main-build.yml` (dispatch on main only: version
   stamped `<version>+main.<sha7>` by `scripts/stamp-version.ps1`, read back by
   `scripts/check-installer-version.ps1`, artifact
@@ -36,9 +40,10 @@ holds what is true right now. Created 13 Nov 2026.
   draft copies the installer to `JAMARQ-Digital-LLC/jamarq-releases` with a
   one-hour token from the `jamarq-releases-publisher` App, org secrets
   `JAMARQ_RELEASES_APP_ID` and `JAMARQ_RELEASES_APP_PRIVATE_KEY`, since 2026-11-26).
-- Verify: `cargo test --workspace --locked` (114 pass, 2 ignored helpers, on
-  25 Nov 2026; always scratch), then `scripts/smoke-*.ps1` against a release
-  build. Over SSH the two window tests cannot pass (no desktop) and leave a
+- Verify: `just verify` (`scripts/verify.ps1`: fmt, clippy `-D warnings`,
+  tests, `release-check`, release build, all in scratch; Rust from
+  `rust-toolchain.toml`, 1.100.0), then `scripts/smoke-*.ps1` against the
+  release build; `just verify-scratch` does both from a clean environment. Over SSH the two window tests cannot pass (no desktop) and leave a
   `FakeGame-window.exe` holding the output pipe: run the full suite from an
   interactive `schtasks /IT` task, or `--skip` those two.
 
@@ -74,6 +79,7 @@ holds what is true right now. Created 13 Nov 2026.
 
 ## Active Task State & Known Regressions
 
+- **2026-12-01: desktop app standard Batch 3 (agentic-instructions#941, branch `chore/batch3-app-standard`).** `justfile` with the fleet's recipe names (`verify-scratch` and `release-check` for the standard's `verify:scratch` and `release:check`: just names can't hold `:`), `scripts/verify.ps1` and `scripts/release-check.ps1`, `rust-toolchain.toml` 1.100.0 (MSRV stays 1.92), CI jobs `verify`/`security` on `windows-2025`, and the app kit's `scratch-guard` (kit v2, c31ccad) copied into `crates/core/src/scratch_guard/` with `crates/core/scratch-guard.sha256` (`sha2` 0.11 dev-dependency for its record test); `scratch::resolve` runs the kit's `resolve` last, identity `com.jamarq.modlist-launcher`, legacy folder `Modlist Launcher`. Done like Vaexil Mod Manager #60 and Keeplight. Other kit modules don't apply (Mac Keychain, AppKit activation, Mac signing and Tauri updater, macOS hidden-launch smoke). Branch protection rename is the owner's.
 - **2026-11-29: second-opinion audit (credit job 44, branch `docs/gemini-audit-2026-11`).** An outside model read tracked source at `4cc58d0` across three calls: `core-scripts` (17 findings), `app-1` (17), and `app-2` (14). Every finding was checked against the code: 48 confirmed, 0 dropped. Carded as Next Up E to I, worst first; nothing was fixed. $5.43 at list price (~$2.72 net after 50% credit-back). Docs only.
 
 - **Docs check (2026-11-28, `[docs-check-2026-11]`, branch `docs/docs-check-fixes`).** `SECURITY.md` now lists every `localconfig.vdf` write trigger (Apply, Restore, removing a connected modlist, uninstall), matching `docs/safety-model.md`.
@@ -132,6 +138,10 @@ holds what is true right now. Created 13 Nov 2026.
   after a backup.
 - `assets/icon.svg` and `scripts/generate-icon.ps1` change together; tell the
   Mac coordinating session the merge commit.
+- The app kit's scratch guard (`crates/core/src/scratch_guard/`, record
+  `crates/core/scratch-guard.sha256`) is a byte-identical copy: never edit
+  it here; change `jamarq-app-kit` and copy it again (agentic-instructions
+  `scripts/app-kit-conformance.mjs` checks it).
 - pin-utils RUSTSEC-2026-0441 is ignored until 2027-02-08; fix together with
   Keeplight and Vaexil Mod Manager.
 - chrono RUSTSEC-2026-0543 is ignored in `deny.toml` until 2027-02-17 (owner
@@ -144,7 +154,8 @@ Order (owner, 2026-11-18: "go with current defaults"): B, C, D (A, the main
 build, landed 18 Nov). B to D are the stages the owner ordered on 13 Nov (05,
 06, 08). B stays a card, not started, until the owner says go. E to I come from
 the 2026-11 second-opinion audit (credit job 44, added 2026-11-29 at the end,
-worst first; not yet ordered by the owner).
+worst first; not yet ordered by the owner). J (2026-12-01) is the Batch 3
+leftover in the release workflows; do it before or with C.
 
 ### B. Stage 05: accessibility beyond the automation tree
 
@@ -198,6 +209,10 @@ Disable background `Banner`/`EmptyState` buttons when `root.modal` is true, add 
 ### I. Installer privileges, package zip disposal and PowerShell 5.1 smoke fix
 
 Remove `PrivilegesRequiredOverridesAllowed=dialog` from `packaging/installer.iss` so uninstall never elevates into the wrong profile, dispose `ZipFile::OpenRead` in `scripts/package.ps1`, and replace PowerShell 7 `3L` with `[int64]3` in `scripts/smoke-arrow-keys.ps1`. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-packaging-and-scripts.md`
+
+### J. Release workflows on the Batch 3 conventions
+
+`release.yml` and `main-build.yml` still run on `windows-latest` with `dtolnay/rust-toolchain@stable`, and `release.yml` does not call `just release-check`. Since the Batch 3 PR (2026-12-01) `rust-toolchain.toml` makes rustup build them with 1.100.0 anyway. Pin both to `windows-2025`, install Rust with `rustup toolchain install`, and run `./scripts/release-check.ps1` in `release.yml` before packaging (its refusal of a `+main` version means `main-build.yml` keeps skipping it). Check with the next main build from Atlas and the first `release.yml` run (C). Small, before or with C; same card in Vaexil Mod Manager (U) and Keeplight.
 
 ## Context Compaction Checklist
 

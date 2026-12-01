@@ -58,7 +58,7 @@ When it changes Steam's `localconfig.vdf`, the launcher:
 ## Dev builds and scratch mode
 
 - Only the build `scripts/package.ps1` makes in CI is the release app. Every other build is the dev app, with its own data folder and no Steam unless `MODLIST_LAUNCHER_STEAM=live` is set.
-- With `MODLIST_LAUNCHER_SCRATCH=1` the launcher refuses the release and dev data folders, `%APPDATA%` and the real Steam folder, and refuses to start a program, write a shortcut or write Steam's settings outside the scratch data folder and temp (`crates/core/src/scratch.rs`). Tests always run this way. The variables are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+- With `MODLIST_LAUNCHER_SCRATCH=1` the launcher refuses the release and dev data folders, `%APPDATA%`, `%LOCALAPPDATA%` outside its `Temp`, any folder named `Modlist Launcher` (a dev build refuses that one even outside scratch), `~/.config/jamarq` and the real Steam folder, and refuses to start a program, write a shortcut or write Steam's settings outside the scratch data folder and temp (`crates/core/src/scratch.rs`). Tests always run this way. The variables are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Not done, by design
 
