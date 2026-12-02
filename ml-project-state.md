@@ -30,7 +30,11 @@ holds what is true right now. Created 13 Nov 2026.
   `LICENSE*`, 2026-11-17. Required checks are `verify` and `security` once
   the owner switches branch protection from `Lint, test, and build` and
   `Dependency policy` (Batch 3 PR, 2026-12-01).
-  `advisory-sweep.yml`, `main-build.yml` (dispatch on main only: version
+  `advisory-sweep.yml`. `main-build.yml` and `release.yml` follow `verify`
+  since card J (2026-12-01): pinned `windows-2025`, `rustup toolchain
+  install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
+  and `just release-check` before anything is built (in `main-build.yml`
+  before the stamp, which it would refuse). `main-build.yml` (dispatch on main only: version
   stamped `<version>+main.<sha7>` by `scripts/stamp-version.ps1`, read back by
   `scripts/check-installer-version.ps1`, artifact
   `modlist-launcher-main-<full sha>` with the setup exe and `SHA256SUMS.txt`
@@ -79,6 +83,7 @@ holds what is true right now. Created 13 Nov 2026.
 
 ## Active Task State & Known Regressions
 
+- **2026-12-01: card J, release workflows on the Batch 3 conventions (branch `chore/release-workflows-batch3`).** `release.yml` and `main-build.yml` moved from `windows-latest` and `dtolnay/rust-toolchain@stable` to `windows-2025`, `rustup toolchain install` and `just` from `taiki-e/install-action`, with `just release-check` before any build. `main-build.yml` runs it before `stamp-version.ps1` (checked on the Mac: release-check passes 0.1.0 and refuses `0.1.0+main.abc1234`). Neither workflow has run with the change: both refuse any ref but main, so the first proof is the next main build from Atlas and the first `release.yml` run (card C). `publish-feed.yml` is unchanged: it runs on `ubuntu-latest` like `ci.yml`'s `changes` and `security`, and builds no Rust.
 - **2026-12-01: desktop app standard Batch 3 (agentic-instructions#941, branch `chore/batch3-app-standard`).** `justfile` with the fleet's recipe names (`verify-scratch` and `release-check` for the standard's `verify:scratch` and `release:check`: just names can't hold `:`), `scripts/verify.ps1` and `scripts/release-check.ps1`, `rust-toolchain.toml` 1.100.0 (MSRV stays 1.92), CI jobs `verify`/`security` on `windows-2025`, and the app kit's `scratch-guard` (kit v2, c31ccad) copied into `crates/core/src/scratch_guard/` with `crates/core/scratch-guard.sha256` (`sha2` 0.11 dev-dependency for its record test); `scratch::resolve` runs the kit's `resolve` last, identity `com.jamarq.modlist-launcher`, legacy folder `Modlist Launcher`. Done like Vaexil Mod Manager #60 and Keeplight. Other kit modules don't apply (Mac Keychain, AppKit activation, Mac signing and Tauri updater, macOS hidden-launch smoke). Branch protection rename is the owner's.
 - **2026-11-29: second-opinion audit (credit job 44, branch `docs/gemini-audit-2026-11`).** An outside model read tracked source at `4cc58d0` across three calls: `core-scripts` (17 findings), `app-1` (17), and `app-2` (14). Every finding was checked against the code: 48 confirmed, 0 dropped. Carded as Next Up E to I, worst first; nothing was fixed. $5.43 at list price (~$2.72 net after 50% credit-back). Docs only.
 
@@ -154,8 +159,8 @@ Order (owner, 2026-11-18: "go with current defaults"): B, C, D (A, the main
 build, landed 18 Nov). B to D are the stages the owner ordered on 13 Nov (05,
 06, 08). B stays a card, not started, until the owner says go. E to I come from
 the 2026-11 second-opinion audit (credit job 44, added 2026-11-29 at the end,
-worst first; not yet ordered by the owner). J (2026-12-01) is the Batch 3
-leftover in the release workflows; do it before or with C.
+worst first; not yet ordered by the owner). J (the Batch 3 leftover in the
+release workflows) landed 2026-12-01.
 
 ### B. Stage 05: accessibility beyond the automation tree
 
@@ -177,7 +182,9 @@ dispatch on main (since 18 Nov), tags main's head `v<version>` and makes the
 draft. CI builds the zip and installer
 into a draft; the owner publishes, and publishing copies the installer to
 `jamarq-releases`. First real run of both workflows, so the first try may need
-a fix. Decide whether it ships as 0.1.0. Small, after B.
+a fix. Decide whether it ships as 0.1.0. That run is also the first of
+`release.yml` on `windows-2025` with `just release-check` (card J,
+2026-12-01). Small, after B.
 
 ### D. Stage 08: "An update is available"
 
@@ -209,10 +216,6 @@ Disable background `Banner`/`EmptyState` buttons when `root.modal` is true, add 
 ### I. Installer privileges, package zip disposal and PowerShell 5.1 smoke fix
 
 Remove `PrivilegesRequiredOverridesAllowed=dialog` from `packaging/installer.iss` so uninstall never elevates into the wrong profile, dispose `ZipFile::OpenRead` in `scripts/package.ps1`, and replace PowerShell 7 `3L` with `[int64]3` in `scripts/smoke-arrow-keys.ps1`. Source: 2026-11 second-opinion audit (credit job 44), checked 2026-11-29. Brief: `docs/feature-briefs/audit-packaging-and-scripts.md`
-
-### J. Release workflows on the Batch 3 conventions
-
-`release.yml` and `main-build.yml` still run on `windows-latest` with `dtolnay/rust-toolchain@stable`, and `release.yml` does not call `just release-check`. Since the Batch 3 PR (2026-12-01) `rust-toolchain.toml` makes rustup build them with 1.100.0 anyway. Pin both to `windows-2025`, install Rust with `rustup toolchain install`, and run `./scripts/release-check.ps1` in `release.yml` before packaging (its refusal of a `+main` version means `main-build.yml` keeps skipping it). Check with the next main build from Atlas and the first `release.yml` run (C). Small, before or with C; same card in Vaexil Mod Manager (U) and Keeplight.
 
 ## Context Compaction Checklist
 

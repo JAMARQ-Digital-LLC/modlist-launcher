@@ -23,7 +23,8 @@ concurrency:
 jobs:
   package:
     name: Package
-    runs-on: windows-latest
+    # Pinned, not -latest, like ci.yml's verify job.
+    runs-on: windows-2025
     timeout-minutes: 40
     steps:
       - name: Refuse a branch other than main
@@ -36,8 +37,23 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      # rust-toolchain.toml pins the fleet's Rust, as in ci.yml.
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        shell: pwsh
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustc --version
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      # The version agrees in Cargo.toml, every member crate and Cargo.lock
+      # (scripts/release-check.ps1), before anything is built or tagged.
+      - name: just release-check
+        run: just release-check
 
       - name: Read the version and refuse one already released
         id: version

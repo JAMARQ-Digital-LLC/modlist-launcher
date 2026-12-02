@@ -25,7 +25,8 @@ concurrency:
 jobs:
   build:
     name: Build
-    runs-on: windows-latest
+    # Pinned, not -latest, like ci.yml's verify job.
+    runs-on: windows-2025
     timeout-minutes: 40
     steps:
       - name: Refuse a branch other than main
@@ -40,8 +41,23 @@ jobs:
         with:
           persist-credentials: false
 
+      # rust-toolchain.toml pins the fleet's Rust, as in ci.yml.
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        shell: pwsh
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          rustc --version
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just
+
+      # Before the stamp: release-check refuses a +main version, so it checks
+      # main's plain MAJOR.MINOR.PATCH, the version this build is stamped from.
+      - name: just release-check
+        run: just release-check
 
       - name: Install Inno Setup
         shell: pwsh
