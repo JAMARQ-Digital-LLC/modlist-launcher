@@ -13,5 +13,8 @@ pub mod mo2;
 pub mod paths;
 pub mod process;
 pub mod scratch;
+// The app kit's scratch guard, copied byte-identical (scratch-guard.sha256).
+#[rustfmt::skip]
+mod scratch_guard;
 pub mod steam;
 pub mod validate;

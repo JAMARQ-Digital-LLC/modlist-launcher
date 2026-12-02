@@ -7,11 +7,19 @@
 //! `MODLIST_LAUNCHER_SCRATCH=1` the launcher refuses, rather than warns about,
 //! anything real: the release or dev data folder, `%APPDATA%`, the real Steam
 //! folder, and starting or writing anything outside the scratch folders.
+//!
+//! The rules every JAMARQ app shares come from the app kit's scratch guard
+//! (`scratch_guard`, copied unchanged; [`resolve`] runs its `resolve` last): a
+//! dev build never uses a folder named like the installed app's, and scratch
+//! keeps the data folder out of `%APPDATA%`, `%LOCALAPPDATA%` (its `Temp`
+//! aside) and `~/.config/jamarq`. This file adds what only this app has: the
+//! release and dev folders by path, the real Steam, and the scratch roots.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use crate::paths::{normalize, strip_verbatim};
+use crate::scratch_guard::{self, Identity, Platform};
 
 pub const RELEASE_FOLDER: &str = "Modlist Launcher";
 pub const DEV_FOLDER: &str = "Modlist Launcher Dev";
@@ -23,6 +31,24 @@ pub const DATA_DIR_ALIAS: &str = "MODLIST_LAUNCHER_DATA";
 pub const STEAM: &str = "MODLIST_LAUNCHER_STEAM";
 pub const NETWORK: &str = "MODLIST_LAUNCHER_NETWORK";
 pub const SECRETS: &str = "MODLIST_LAUNCHER_SECRETS";
+
+/// The release app's id for the kit's scratch guard. Windows has no bundle
+/// id; this names the app the way the Mac apps' ids do and never changes.
+const RELEASE_ID: &str = "com.jamarq.modlist-launcher";
+const DEV_ID: &str = "com.jamarq.modlist-launcher.dev";
+
+/// Who this app is to the kit's scratch guard. The release folder's name is
+/// its legacy folder, so a dev or scratch run refuses a data folder anywhere
+/// inside a folder called `Modlist Launcher`.
+fn identity(dev: bool) -> Identity {
+    Identity {
+        name: RELEASE_FOLDER,
+        prefix: "MODLIST_LAUNCHER",
+        release_id: RELEASE_ID,
+        app_id: if dev { DEV_ID } else { RELEASE_ID },
+        legacy_folders: &[RELEASE_FOLDER],
+    }
+}
 
 /// What the process environment says, read once.
 #[derive(Debug, Clone, Default)]
@@ -99,6 +125,7 @@ pub fn resolve(env: &Env, dev: bool, real_steam: Option<&Path>) -> Result<Settin
     let base = env.local_app_data.clone().unwrap_or_else(|| env.temp.clone());
     let release_dir = base.join(RELEASE_FOLDER);
     let dev_dir = base.join(DEV_FOLDER);
+    let platform_dir = if dev { dev_dir.clone() } else { release_dir.clone() };
 
     let data_dir = match &env.data_dir {
         Some(dir) if env.scratch => {
@@ -150,8 +177,27 @@ pub fn resolve(env: &Env, dev: bool, real_steam: Option<&Path>) -> Result<Settin
         None => SteamSource::Registry,
     };
 
+    kit_check(env, dev, &platform_dir)?;
+
     let scratch_roots = if env.scratch { vec![data_dir.clone(), env.temp.clone()] } else { Vec::new() };
     Ok(Settings { scratch: env.scratch, dev, data_dir, steam, scratch_roots })
+}
+
+/// The app kit's shared rules for the data folder and the variables, on top
+/// of the checks above. Scratch is this file's decision, passed on as
+/// `_SCRATCH=1`; the data folder is `_DATA_DIR` or the old `_DATA`.
+fn kit_check(env: &Env, dev: bool, platform_dir: &Path) -> Result<(), String> {
+    let get = |key: &str| -> Option<String> {
+        match key.strip_prefix("MODLIST_LAUNCHER_")? {
+            "SCRATCH" => env.scratch.then(|| "1".to_string()),
+            "DATA_DIR" => env.data_dir.as_ref().map(|d| d.to_string_lossy().into_owned()),
+            "NETWORK" => env.network.clone(),
+            "SECRETS" => env.secrets.clone(),
+            _ => None,
+        }
+    };
+    scratch_guard::resolve(&identity(dev), &get, &Platform { data_dir: platform_dir, cache_dir: None }, false)
+        .map(|_| ())
 }
 
 impl Settings {
@@ -319,6 +365,24 @@ mod tests {
             ..scratch(tmp.path())
         };
         assert_eq!(resolve(&e, false, Some(&real)).unwrap().steam, SteamSource::Folder(fake));
+    }
+
+    #[test]
+    fn the_kits_shared_rules_apply_too() {
+        let tmp = tempfile::tempdir().unwrap();
+        // Another app's folder under %LOCALAPPDATA% or %APPDATA%, on any drive.
+        for bad in [r"C:\Users\someone\AppData\Local\Other App\data", r"C:\Users\someone\AppData\Roaming\x"] {
+            let e = Env { data_dir: Some(PathBuf::from(bad)), ..scratch(tmp.path()) };
+            assert!(resolve(&e, false, None).is_err(), "{bad} was allowed");
+        }
+        // A folder named like the installed app's, even in the temp folder.
+        let named = tmp.path().join("Temp").join(RELEASE_FOLDER).join("data");
+        let e = Env { data_dir: Some(named.clone()), ..scratch(tmp.path()) };
+        assert!(resolve(&e, false, None).is_err());
+        // A dev build never uses it either, scratch or not; a release build may.
+        let e = Env { data_dir: Some(named), ..env(tmp.path()) };
+        assert!(resolve(&e, true, None).is_err());
+        assert!(resolve(&e, false, None).is_ok());
     }
 
     #[test]

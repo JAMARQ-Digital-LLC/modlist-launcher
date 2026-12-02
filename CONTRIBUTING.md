@@ -14,7 +14,7 @@ Bug reports and pull requests are welcome. Modlist Launcher is small on purpose:
 
 ## Working on it
 
-You need the Rust toolchain (stable, MSVC) and Visual Studio Build Tools.
+You need Rust (`rust-toolchain.toml` pins 1.100.0 with clippy and rustfmt; rustup installs it), the MSVC Build Tools, [just](https://github.com/casey/just) and PowerShell 7.
 
 ### Dev builds and scratch mode
 
@@ -30,18 +30,20 @@ For tests, smoke scripts and anything an agent runs, use **scratch mode**:
 | `MODLIST_LAUNCHER_NETWORK` | `offline`. The launcher makes no network connections; `live` is refused. |
 | `MODLIST_LAUNCHER_SECRETS` | `memory`. The launcher stores no secrets; `keychain` is refused. |
 
-With `MODLIST_LAUNCHER_SCRATCH=1` the launcher refuses to start if the data folder is inside the release or dev data folder, `%APPDATA%` or the real Steam folder (from `HKCU\Software\Valve\Steam\SteamPath`), and it refuses to start a program, write a shortcut or write Steam's settings anywhere outside the scratch data folder and the temp folder. So a scratch run can never start a real MO2 or game, or change the real Steam `localconfig.vdf`. Tests always run in scratch (`cfg(test)`), each test process with its own data folder under temp, and the smoke scripts set all five variables. The data folder's access list grants only your account, set when it is created and again at each launch.
+With `MODLIST_LAUNCHER_SCRATCH=1` the launcher refuses to start if the data folder is inside the release or dev data folder, `%APPDATA%`, `%LOCALAPPDATA%` outside its `Temp`, any folder named `Modlist Launcher`, `~/.config/jamarq` or the real Steam folder (from `HKCU\Software\Valve\Steam\SteamPath`), and it refuses to start a program, write a shortcut or write Steam's settings anywhere outside the scratch data folder and the temp folder. So a scratch run can never start a real MO2 or game, or change the real Steam `localconfig.vdf`. Tests always run in scratch (`cfg(test)`), each test process with its own data folder under temp, and the smoke scripts set all five variables. A dev build also refuses a data folder inside any folder named `Modlist Launcher`, scratch or not. The rules every JAMARQ app shares come from the app kit's scratch guard, copied unchanged into `crates/core/src/scratch_guard/` with its record `crates/core/scratch-guard.sha256`; never edit the copy (change it in `jamarq-app-kit` and copy it again). The data folder's access list grants only your account, set when it is created and again at each launch.
 
-```powershell
-cargo fmt --all
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo build --release -p modlist-launcher
-./scripts/smoke-minimize-restore.ps1
-./scripts/smoke-arrow-keys.ps1
-```
+The recipes in `justfile` are the fleet's script names:
 
-CI runs all of these on every pull request, plus `cargo deny check`. `cargo deny` bans HTTP and TLS crates and rejects yanked or vulnerable ones. Both CI checks must pass before a pull request can merge. A pull request that changes only root Markdown, Markdown under `docs/` or `LICENSE` skips both checks, which then pass as skipped; a `.github/` change always runs them.
+| Recipe | What it does |
+| --- | --- |
+| `just verify` | Format check, clippy `-D warnings`, tests, `release-check` and the release build, all in scratch (`scripts/verify.ps1`). |
+| `just verify-scratch` | `verify` with any `MODLIST_LAUNCHER_*` variables you had cleared first, then the three smoke scripts on fake modlists. |
+| `just dev` | The window as a debug build (always the dev app). |
+| `just build-desktop` | The release build of `modlist-launcher.exe` (still the dev app outside CI packaging). |
+| `just package-desktop` | The portable zip and installer, via `scripts/package.ps1`. |
+| `just release-check` | The version is `MAJOR.MINOR.PATCH` and agrees in `Cargo.toml`, every crate and `Cargo.lock`. |
+
+CI's `verify` job runs `just verify` and the three smoke scripts on every pull request, and its `security` job runs `cargo deny check`. `cargo deny` bans HTTP and TLS crates and rejects yanked or vulnerable ones. Both CI checks must pass before a pull request can merge. A pull request that changes only root Markdown, Markdown under `docs/` or `LICENSE` skips both checks, which then pass as skipped; a `.github/` change always runs them.
 
 - Keep each pull request to one change.
 - Add tests for behaviour that can be tested. Platform-neutral logic belongs in `crates/core`, where it is unit tested.
