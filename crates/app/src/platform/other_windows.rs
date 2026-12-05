@@ -56,7 +56,7 @@ pub fn texts(hwnd: HWND) -> Vec<String> {
         (0..count)
             .filter_map(|i| found.GetElement(i).ok())
             .filter_map(|e| e.CurrentName().ok())
-            .map(|n| n.to_string())
+            .map(|n| String::from_utf16_lossy(&n))
             .filter(|n| !n.is_empty())
             .collect()
     }
