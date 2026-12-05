@@ -24,7 +24,7 @@ holds what is true right now. Created 13 Nov 2026.
   `scripts/package.ps1` in CI) use `Modlist Launcher Dev` and no Steam; scratch
   variables in `CONTRIBUTING.md`.
 - CI: `ci.yml`, jobs `changes`, `verify` (pinned `windows-2025`: `just
-  verify`, then three smoke scripts on the release build, minimize
+verify`, then three smoke scripts on the release build, minimize
   screenshots uploaded every run) and `security` (cargo-deny); `changes`
   skips both required jobs on docs-only PRs: root `*.md`, `docs/**/*.md`,
   `LICENSE*`, 2026-11-17. Required checks are `verify` and `security` once
@@ -32,7 +32,7 @@ holds what is true right now. Created 13 Nov 2026.
   `Dependency policy` (Batch 3 PR, 2026-12-01).
   `advisory-sweep.yml`. `main-build.yml` and `release.yml` follow `verify`
   since card J (2026-12-01): pinned `windows-2025`, `rustup toolchain
-  install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
+install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
   and `just release-check` before anything is built (in `main-build.yml`
   before the stamp, which it would refuse). `main-build.yml` (dispatch on main only: version
   stamped `<version>+main.<sha7>` by `scripts/stamp-version.ps1`, read back by
@@ -83,6 +83,7 @@ holds what is true right now. Created 13 Nov 2026.
 
 ## Active Task State & Known Regressions
 
+- **2026-12-05: yanked `pin-project-lite` (branch `fix/yanked-pin-project-lite`, worked from the Mac).** crates.io yanked `pin-project-lite` 0.2.17, which Slint pulls in through `tracing`, so `security` (cargo-deny) failed with `error[yanked]` on Dependabot #50 and would have failed on `main` at its next run. `cargo update -p pin-project-lite` moved it to 0.2.19; `cargo deny check` passes locally. Lockfile only, no version bump. Dependabot PRs pass once they bring `main` in.
 - **2026-12-01: card J, release workflows on the Batch 3 conventions (branch `chore/release-workflows-batch3`).** `release.yml` and `main-build.yml` moved from `windows-latest` and `dtolnay/rust-toolchain@stable` to `windows-2025`, `rustup toolchain install` and `just` from `taiki-e/install-action`, with `just release-check` before any build. `main-build.yml` runs it before `stamp-version.ps1` (checked on the Mac: release-check passes 0.1.0 and refuses `0.1.0+main.abc1234`). Neither workflow has run with the change: both refuse any ref but main, so the first proof is the next main build from Atlas and the first `release.yml` run (card C). `publish-feed.yml` is unchanged: it runs on `ubuntu-latest` like `ci.yml`'s `changes` and `security`, and builds no Rust.
 - **2026-12-01: desktop app standard Batch 3 (agentic-instructions#941, branch `chore/batch3-app-standard`).** `justfile` with the fleet's recipe names (`verify-scratch` and `release-check` for the standard's `verify:scratch` and `release:check`: just names can't hold `:`), `scripts/verify.ps1` and `scripts/release-check.ps1`, `rust-toolchain.toml` 1.100.0 (MSRV stays 1.92), CI jobs `verify`/`security` on `windows-2025`, and the app kit's `scratch-guard` (kit v2, c31ccad) copied into `crates/core/src/scratch_guard/` with `crates/core/scratch-guard.sha256` (`sha2` 0.11 dev-dependency for its record test); `scratch::resolve` runs the kit's `resolve` last, identity `com.jamarq.modlist-launcher`, legacy folder `Modlist Launcher`. Done like Vaexil Mod Manager #60 and Keeplight. Other kit modules don't apply (Mac Keychain, AppKit activation, Mac signing and Tauri updater, macOS hidden-launch smoke). Branch protection rename is the owner's.
 - **2026-11-29: second-opinion audit (credit job 44, branch `docs/gemini-audit-2026-11`).** An outside model read tracked source at `4cc58d0` across three calls: `core-scripts` (17 findings), `app-1` (17), and `app-2` (14). Every finding was checked against the code: 48 confirmed, 0 dropped. Carded as Next Up E to I, worst first; nothing was fixed. $5.43 at list price (~$2.72 net after 50% credit-back). Docs only.
