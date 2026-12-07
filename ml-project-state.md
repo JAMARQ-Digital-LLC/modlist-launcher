@@ -27,9 +27,8 @@ holds what is true right now. Created 13 Nov 2026.
 verify`, then three smoke scripts on the release build, minimize
   screenshots uploaded every run) and `security` (cargo-deny); `changes`
   skips both required jobs on docs-only PRs: root `*.md`, `docs/**/*.md`,
-  `LICENSE*`, 2026-11-17. Required checks are `verify` and `security` once
-  the owner switches branch protection from `Lint, test, and build` and
-  `Dependency policy` (Batch 3 PR, 2026-12-01).
+  `LICENSE*`, 2026-11-17. Required checks are `verify` and `security`
+  (branch protection, checked 2026-12-07).
   `advisory-sweep.yml`. `main-build.yml` and `release.yml` follow `verify`
   since card J (2026-12-01): pinned `windows-2025`, `rustup toolchain
 install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
@@ -83,6 +82,7 @@ install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
 
 ## Active Task State & Known Regressions
 
+- **Agent notes (2026-12-07).** Added `AGENTS.md` and the `CLAUDE.md` adapter (`@AGENTS.md`), so every tool finds the same repo instructions.
 - **2026-12-05: `windows` 0.101 (branch `fix/windows-0-101-bstr`, worked from the Mac).** `windows` bumped 0.62 to 0.101 in `crates/app` (Slint keeps its own 0.62 copy in the lockfile); windows-strings 0.101 dropped `Display` for `BSTR`, so `platform::texts` converts with `String::from_utf16_lossy`. Checked on the Mac with `cargo check`/`clippy -D warnings` for `x86_64-pc-windows-msvc` and `cargo deny`; CI's Windows runner is the proof. Replaces Dependabot #50.
 - **2026-12-05: yanked `pin-project-lite` (branch `fix/yanked-pin-project-lite`, worked from the Mac).** crates.io yanked `pin-project-lite` 0.2.17, which Slint pulls in through `tracing`, so `security` (cargo-deny) failed with `error[yanked]` on Dependabot #50 and would have failed on `main` at its next run. `cargo update -p pin-project-lite` moved it to 0.2.19; `cargo deny check` passes locally. Lockfile only, no version bump. Dependabot PRs pass once they bring `main` in.
 - **2026-12-01: card J, release workflows on the Batch 3 conventions (branch `chore/release-workflows-batch3`).** `release.yml` and `main-build.yml` moved from `windows-latest` and `dtolnay/rust-toolchain@stable` to `windows-2025`, `rustup toolchain install` and `just` from `taiki-e/install-action`, with `just release-check` before any build. `main-build.yml` runs it before `stamp-version.ps1` (checked on the Mac: release-check passes 0.1.0 and refuses `0.1.0+main.abc1234`). Neither workflow has run with the change: both refuse any ref but main, so the first proof is the next main build from Atlas and the first `release.yml` run (card C). `publish-feed.yml` is unchanged: it runs on `ubuntu-latest` like `ci.yml`'s `changes` and `security`, and builds no Rust.
@@ -120,9 +120,6 @@ install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
 - No releases or tags; release and feed workflows have never run (checked
   18 Nov). A release now needs the owner to start `release.yml` and then
   publish its draft.
-- The registry entry in agentic-instructions lists `ci.yml`,
-  `advisory-sweep.yml` and `release.yml` but not `publish-feed.yml` (still so
-  on 18 Nov); fix it with the next registry change for this repo.
 - Watch: one copy left open four days kept running after its window closed
   (Oct); not reproduced.
 
