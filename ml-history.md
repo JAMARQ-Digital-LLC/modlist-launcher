@@ -47,3 +47,20 @@ PR references rechecked 2026-11-23 against GitHub: 32 referenced, 32 merged; not
 - Per-user install in `%LOCALAPPDATA%\Programs\Modlist Launcher`, with Start menu and desktop shortcuts.
 - Steam Play on all four modlists, one desktop shortcut per modlist.
 - Repo secret `JAMARQ_RELEASES_TOKEN` set on 8 Nov for the feed copy.
+
+## Moved from the state file, 2026-12-07
+
+Cut from the state file to fit the fleet's word budgets, as written there.
+
+Card B's text before two words were cut:
+
+Waits on the owner's go, and needs about 10 minutes of the owner listening to
+live Narrator. Check Narrator on the cards, Play and Open MO2, the notices,
+Settings and the dialogs; every flow keyboard-only, including Apply Steam Play,
+Restore and End MO2; Windows contrast themes; display scales 100-200%, mixed-DPI
+monitors and "Make text bigger"; and the known gap, a card scrolled out of view
+missing from the UIA tree (23 Oct). Fix findings in this stage, each with a test
+or smoke script, and record a checklist in `docs/`. No new dependencies;
+`theme.slint` changes are agreed with Keeplight and Vaexil Mod Manager. Lead:
+Slint's ScrollView already scrolls a focused control into view (VMM, 12 Nov).
+Medium, 2 to 3 PRs.
