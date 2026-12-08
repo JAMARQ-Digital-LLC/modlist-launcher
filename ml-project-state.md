@@ -1,14 +1,9 @@
 # Modlist Launcher project state
 
-Plan artifact: https://claude.ai/artifact/2qaZ63YM974LMKSFwgbQZD ("The Modlist
-Launcher Plan", the owner-facing page in five tabs; update it in place, never
-publish a second one).
-
+Plan artifact: https://claude.ai/artifact/2qaZ63YM974LMKSFwgbQZD
 History: ml-history.md
 
-Working state across sessions. Durable detail lives in `README.md` and `docs/`
-(`docs/safety-model.md`, `docs/steam-play-button.md`, `docs/adr/`); this file
-holds what is true right now. Created 13 Nov 2026.
+Working state across sessions; durable detail is in `README.md` and `docs/`.
 
 ## Core Project Architecture & Stack
 
@@ -49,6 +44,12 @@ install` from `rust-toolchain.toml`, `just` from `taiki-e/install-action`,
   release build; `just verify-scratch` does both from a clean environment. Over SSH the two window tests cannot pass (no desktop) and leave a
   `FakeGame-window.exe` holding the output pipe: run the full suite from an
   interactive `schtasks /IT` task, or `--skip` those two.
+- **Plan page.** The plan artifact above ("The Modlist
+  Launcher Plan", the owner-facing page in five tabs; update it in place, never
+  publish a second one).
+- **About this file.** Working state across sessions. Durable detail lives in `README.md` and `docs/`
+  (`docs/safety-model.md`, `docs/steam-play-button.md`, `docs/adr/`); this file
+  holds what is true right now. Created 13 Nov 2026.
 
 ## Current Structural Milestones / Active Feature Goals
 
@@ -168,7 +169,7 @@ live Narrator. Check Narrator on the cards, Play and Open MO2, the notices,
 Settings and the dialogs; every flow keyboard-only, including Apply Steam Play,
 Restore and End MO2; Windows contrast themes; display scales 100-200%, mixed-DPI
 monitors and "Make text bigger"; and the known gap, a card scrolled out of view
-missing from the UIA tree (23 Oct). Fix findings in this stage, each with a test
+missing from the UIA tree (23 Oct). Fix findings here, each with a test
 or smoke script, and record a checklist in `docs/`. No new dependencies;
 `theme.slint` changes are agreed with Keeplight and Vaexil Mod Manager. Lead:
 Slint's ScrollView already scrolls a focused control into view (VMM, 12 Nov).
