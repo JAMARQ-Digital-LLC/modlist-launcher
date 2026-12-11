@@ -22,6 +22,7 @@ PR references rechecked 2026-11-23 against GitHub: 32 referenced, 32 merged; not
 
 ## Ledger
 
+- 2026-12-11: Added `ml-plan.md`, the owner's plain-language plan Atlas shows beside the facts it generates (step 3 of `[atlas-plan-rollout]`). The state file points to it; both are updated together.
 - 2026-12-07: Added `AGENTS.md` and the `CLAUDE.md` adapter that points to it, so every tool reads the same repo instructions (#53). Docs only.
 - 2026-12-07: Docs only: 1 finished feature brief moved to `docs/feature-briefs/done/` and the links to it updated (`docs/briefs-done`). No Next Up card named it.
 - 2026-12-07: Two new `serde_json` advisories (RUSTSEC-2026-0649 and -0650, published 6 Dec) turned `security` red on `main`. A lockfile-only update from 1.0.154 to 1.0.157 clears both, with no exception and no version bump (branch `fix/serde-json-advisory`).

@@ -1,6 +1,7 @@
 # Modlist Launcher project state
 
 Plan artifact: https://claude.ai/artifact/2qaZ63YM974LMKSFwgbQZD
+Atlas plan: ml-plan.md
 History: ml-history.md
 
 Working state across sessions; durable detail is in `README.md` and `docs/`.
